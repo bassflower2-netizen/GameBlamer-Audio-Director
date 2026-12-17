@@ -1,43 +1,48 @@
-# GameBlamer Audio Director
+# GameBlamer Audio Director 1.0 RC1
 
-Universeller Hörspiel-Batchmaster für Windows ARM64 und x86-64. ChatGPT übernimmt die Hörspielregie, ElevenCreative soll Audio generieren; die lokale Audioverarbeitung benötigt weder LM Studio noch GPU.
+Desktop-Batchmaster für Windows ARM64 und x64. Produziert Hörspiele aus von ChatGPT erstellten JSON-Regieplänen: Stimmen, geräuschsynchronisierte Szenen, Musik, Mischautomatik und Export. Kein LM Studio, keine GPU, keine separate Sprachmodell-API.
 
-## v0.3.0 — Produktionsplanung, Audiomischer und Credit-Schutz
+## Schnellstart
 
-- Versioniertes Produktionsformat und Audio-Director-Regieanweisungen.
-- Timeline aus gemessenen Sprachlängen mit automatisch platzierten Geräusch-, Musik- und Atmosphären-Cues.
-- Strikte Prüfungen auf fehlende Assets, falsche Sprecher, ungültige Cue-Anker und Szenengrenzen.
-- Synthetische Tests; keine Credits notwendig.
-- FFprobe misst Asset-Längen; FFmpeg rendert 48 kHz Stereo als 24-bit WAV oder 192 kbit/s MP3.
-- Automatische Hintergrundabsenkung bei Sprache, Stereo-Balance, Cue-Randfades und Peak-Limiter.
-- Persistenter Credit-Ledger und Audio-Cache mit SHA-256, Wiederaufnahme und Sperre für ungeklärte Generierungen.
-- Export der ElevenCreative-Generierungsparameter; noch keine direkte MCP-Netzwerkverbindung im lokalen Batchmaster.
+1. Python 3.10+ passend zur Rechnerarchitektur installieren (3.12 empfohlen). FFmpeg inkl. FFprobe in PATH bereitstellen.
+2. ZIP vollständig entpacken und **Start.cmd** doppelklicken. Beim ersten Start werden die Python-Abhängigkeiten in einer privaten virtuellen Umgebung installiert.
+3. Produktionsplan auswählen (bei der privaten GameBlamer-Ausgabe ist der ARC-RAIDERS-Pilot enthalten). Mehrere Kapitel können nacheinander verarbeitet werden.
+4. Cache, Ausgabe und Budget angeben. Der Cache gehört zu einem Budget und sollte niemals gelöscht werden, wenn die Produktion weitergeführt wird.
+5. „Kosten prüfen & produzieren“ drücken, im Browser einmalig ElevenLabs autorisieren und den vom MCP gemeldeten Preis bestätigen.
+6. Im Ausgabeordner erscheinen pro Kapitel chapter.wav, chapter.mp3, asset_manifest.json und timeline.json.
 
-Python 3.10+ (keine externen Python-Pakete):
+Während der Verarbeitung keine Dateien im Cache verschieben. Ein Stopp beendet die Produktion am nächsten sicheren Arbeitspunkt. Ausstehende Provider-Runs werden beim nächsten Start abgefragt, nicht neu gestartet. Wenn ein Start vor Rückgabe der Run-ID abbrach, muss der Auftrag in ElevenLabs geprüft werden.
+
+## Voraussetzungen und Installation
+
+- Windows 10/11, Python 3.10+ mit Tkinter; native ARM64- oder x64-Version. Für den OAuth-Client und die Installation der Abhängigkeiten Internet.
+- FFmpeg und FFprobe. Beispielsweise mit Windows Package Manager: `winget install --id Gyan.FFmpeg -e` (Paketverfügbarkeit und Architektur prüfen; ansonsten passenden Build von https://ffmpeg.org/download.html einsetzen). Anschließend neu gestartetes Terminal: `ffmpeg -version` und `ffprobe -version`.
+- OAuth-Zugriff auf den gewünschten ElevenLabs-Workspace. Die Anwendung nutzt nur ElevenCreative MCP, keinen heimlichen kostenpflichtigen REST-Fallback. Der Rabatt wird nicht angenommen; es gilt der gemeldete Preis.
+- Python-Pakete: `pip install -r requirements.txt`; alternativ direkt `python -m audio_director.gui`.
+
+## Romanregie
+
+ChatGPT adaptiert den Roman in Kapitelpläne, erkennt Sprecher, definiert Stimmen, emotionale Regie, Musik und Geräusche. Die Oberfläche hat eine Schaltfläche „Regieauftrag für ChatGPT“, die den passenden Auftrag und die Formatspezifikation kopiert. Den Roman mitsamt Auftrag in ChatGPT laden, die JSON-Pläne speichern und in den Batchmaster laden. Die lokale Anwendung analysiert Romanprosa **nicht** eigenständig; kein Modell und keine zusätzlichen API-Kosten hierfür. Beim ARC-RAIDERS-Pilot ist die Adaption bereits erledigt.
+
+## Was integriert ist
+
+- MCP-Client mit OAuth, Tool-Erkennung, Kostenschätzung, Freigabe, Start, Statusabfrage, Download und Abrechnung.
+- SQLite-Ledger und SHA-256-Audio-Cache, sichere Wiederaufnahme, budgetorientierte Sperren.
+- FFprobe misst die tatsächlichen Audiodauern; zeitliche Anker folgen realen Dialoglängen.
+- Automatischer Szenenmix: Stereo-Panorama, Hintergrundabsenkung, Looping, einfache Funk-/Lautsprechereffekte und Peak-Limiter; kapitelweiter Loudness-Zielwert -16 LUFS, True-Peak-Ziel -1.5 dBTP.
+- Export in 48 kHz WAV (24 Bit) und MP3 (192 kbit/s).
+
+## Status / Einschränkungen
+
+RC1: Die vollständige Kette ist mit simuliertem Anbieter und echter lokaler Audioverarbeitung getestet. Live-OAuth, tatsächliche MCP-Antworten und Kosten auf dem eigenen Workspace sind noch durch einen ersten Pilotlauf zu bestätigen. Bei unerwarteten Antworten, fehlender Kostenschätzung oder nicht zugänglichem Modell stoppt die Software ohne automatischen erneuten Generierungsversuch. Windows ARM64 ist Zielplattform, wurde aber noch nicht auf physischer Hardware geprüft. Eine echte Audio-Hörprobe bleibt nötig, besonders Stimmen und Musik. Das finale Mastering verwendet eine einzelne Loudnorm-Passage, keine garantierte Broadcast-Zertifizierung. Automatisches inhaltliches Roman-Casting geschieht in ChatGPT, nicht im lokalen Programm.
+
+## CLI und Tests
 
 ```sh
 python -m unittest discover -s tests -v
-python -m audio_director examples/plan.json examples/durations.json timeline.json
+python -m audio_director.cli private/plan.json output/pilot --cache cache/pilot --budget 3000
 ```
 
-Für das Rendering müssen FFmpeg und FFprobe im PATH liegen (oder explizit per Option angegeben werden). Erstelle ein lokales Asset-Manifest, das Asset-IDs aus dem Plan auf bereits vorhandene Audiodateien abbildet (Pfade relativ zur Manifestdatei). Beispiel:
+Zum kostenfreien Rendern eines eigenen vorhandenen Asset-Manifests: `--local-assets private/assets.json`.
 
-```json
-{"intro":"audio/intro.wav","reply":"audio/reply.wav","rain":"audio/rain.wav","switch":"audio/switch.wav"}
-```
-
-```sh
-python -m audio_director.probe private/assets.json private/durations.json
-python -m audio_director private/plan.json private/durations.json private/timeline.json
-python -m audio_director.mix private/timeline.json private/assets.json output/chapter.wav
-python -m audio_director.mix private/timeline.json private/assets.json output/chapter.mp3
-```
-
-Der Mischer ist für Kapitel/Szenen vorgesehen und meldet zu lange Kommandozeilen, statt unkontrolliert große Renderaufträge zu starten. Er beschränkt Spitzen, bietet aber noch keine LUFS-Normalisierung, Hall-Modelle oder nahtlose Loop-Crossfades. Direkte Audioerzeugung, automatischer MCP-Transfer, GUI und automatische Kapitelproduktion stehen noch aus. Der lokale Cache und die Credit-Reservierung sind bereits implementiert; sie müssen vor jeder externen Generierung benutzt werden. Windows ARM64 wurde noch nicht getestet.
-
-- [MCP-Übergabe und Credit-Schutz](docs/mcp-bridge.md)
-- [Produktionsformat](docs/production-format.md)
-- [Audio Director Skill (Repository-Entwurf)](skill/SKILL.md)
-- [Projektregeln](AGENTS.md)
-
-Private Romantexte und Stimmprofile bleiben außerhalb des öffentlichen Projekts.
+Siehe [Produktionsformat](docs/production-format.md), [MCP-Übergabe](docs/mcp-bridge.md), [Regie-Skill](skill/SKILL.md) und [Projektregeln](AGENTS.md). Private Romaninhalte und Stimmzuordnungen bleiben außerhalb des öffentlichen Repositorys.

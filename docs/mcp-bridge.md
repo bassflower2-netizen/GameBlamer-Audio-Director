@@ -1,10 +1,10 @@
-# ElevenCreative-Übergabe (v0.3)
+# ElevenCreative-Übergabe (v1.0 RC1)
 
-Der offizielle ElevenCreative-MCP-Server ist https://api.elevenlabs.io/v1/mcp-creative und verwendet OAuth mit Workspace-Autorisierung. Quelle: https://elevenlabs.io/docs/eleven-creative/mcp. Der lokale direkte OAuth-Client ist noch nicht implementiert; ChatGPT kann die Generierung mit seinem verbundenen MCP übernehmen. Kein API-Fallback ohne ausdrückliche Freigabe.
+Der offizielle ElevenCreative-MCP-Server ist https://api.elevenlabs.io/v1/mcp-creative und verwendet OAuth mit Workspace-Autorisierung. Quelle: https://elevenlabs.io/docs/eleven-creative/mcp. Ein lokaler OAuth-Client ist in RC1 implementiert; die Live-Autorisierung mit deinem Workspace muss beim ersten Lauf bestätigt werden. Kein API-Fallback ohne ausdrückliche Freigabe.
 
 Der Batchmaster speichert privat pro Produktionsbudget eine SQLite-Datenbank und die Audio-Assets. Der Cache-Key umfasst Provider, Modell, Stimme, Text/Prompt und Generierungsanzahl. Er enthält keine Zeitpositionen, sodass das gleiche Geräusch in beliebigen Szenen wiederverwendbar bleibt. Die Version unterstützt die Anfrageparameter für einzelne Generierungen; andere Modellparameter werden noch nicht angeboten.
 
-## Ablauf für einen späteren automatischen MCP-Adapter
+## Automatischer Ablauf (GUI / CLI); manuelle Notfall-Wiederherstellung
 
 1. Ledger einmal initialisieren (Beispiel: 3.000 Credits für Pilot). Bei erneuter Initialisierung darf das Budget nicht stillschweigend geändert werden.
 2. Requests aus dem Plan ausgeben. Die Sprecher-IDs im Beispiel sind Platzhalter; vor echten Generierungen durch bestätigte Voice-IDs ersetzen.
@@ -35,4 +35,4 @@ python -m audio_director.credits --root cache/pilot complete KEY private/rain.wa
 python -m audio_director.credits --root cache/pilot manifest private/plan.json private/assets.json
 ```
 
-Alle Beträge in status sind aus Gründen exakter Buchhaltung in Tausendstel Credits angegeben (25000 = 25 Credits). Die Budgetkontrolle gilt nur in diesem Ledger, nicht für separat ausgelöste Generierungen außerhalb davon. Cache-Verzeichnis unbedingt aufbewahren. Noch kein automatischer Download, kein direkter OAuth-Login und keine vollständige automatische Ende-zu-Ende-Produktion.
+Alle Beträge in status sind aus Gründen exakter Buchhaltung in Tausendstel Credits angegeben (25000 = 25 Credits). Die Budgetkontrolle gilt nur in diesem Ledger, nicht für separat ausgelöste Generierungen außerhalb davon. Cache-Verzeichnis unbedingt aufbewahren. Die GUI automatisiert diesen Ablauf einschließlich Download und OAuth. Ein vollständiger Live-Test mit realen Credits steht aus; die manuellen CLI-Befehle sind für Wiederherstellung und Diagnose gedacht.

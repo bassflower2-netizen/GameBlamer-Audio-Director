@@ -78,6 +78,17 @@ def build_mix(timeline, assets, *, duck=True):
             f"apad=whole_dur={_seconds(length)},atrim=duration={_seconds(length)},"
             f"volume={gain}dB,pan=stereo|c0={left:.6f}*c0|c1={right:.6f}*c1"
         )
+        effect = event.get("effect")
+        if effect not in (None, "radio", "pa", "room") or (effect and kind != "speech"):
+            raise ValueError("Invalid voice effect")
+        if effect == "radio":
+            chain += ",highpass=f=320,lowpass=f=3200,acompressor=threshold=0.1:ratio=4"
+        elif effect == "pa":
+            chain += ",highpass=f=180,lowpass=f=4200,aecho=0.8:0.9:55:0.22"
+        elif effect == "room":
+            chain += ",aecho=0.9:0.9:35:0.18"
+        if effect:
+            chain += f",atrim=duration={_seconds(length)}"
         if kind in ("music", "ambience") and length >= 100:
             # Small fades avoid clicks at cue edges; no fade inside a loop.
             chain += f",afade=t=in:d=0.040,afade=t=out:st={_seconds(length-40)}:d=0.040"

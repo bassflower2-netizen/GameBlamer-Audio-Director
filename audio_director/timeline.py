@@ -59,21 +59,24 @@ def compile_timeline(plan, durations):
             raise ValueError(f"Missing measured duration: {asset_id}")
         lengths[asset_id] = _ms(durations[asset_id], asset_id, 0.001)
     events = []
+    scene_ranges = []
     used_ids = set()
     scene_ids = set()
     cursor = 0
 
-    def add(event_id, asset_id, start, end, gain, pan, loop=False):
+    def add(event_id, asset_id, start, end, gain, pan, loop=False, effect=None):
         _id(event_id, "event ID")
         if event_id in used_ids:
             raise ValueError(f"Duplicate event ID: {event_id}")
         used_ids.add(event_id)
+        if effect not in (None, "radio", "pa", "room"):
+            raise ValueError(f"Unknown speech effect: {effect}")
         events.append({"id": event_id, "asset": asset_id,
                        "kind": assets[asset_id]["kind"],
                        "start_ms": start, "end_ms": end,
                        "gain_db": _number(gain, "gain_db", -60, 12),
                        "pan": _number(pan, "pan", -1, 1),
-                       "loop": loop})
+                       "loop": loop, "effect": effect})
 
     scenes = _list(plan.get("scenes"), "scenes")
     if not scenes:
@@ -100,7 +103,7 @@ def compile_timeline(plan, durations):
             anchors[f"{line_id}.start"] = cursor
             anchors[f"{line_id}.end"] = end
             add(f"{scene_id}/{line_id}", asset_id, cursor, end,
-                line.get("gain_db", 0), line.get("pan", 0))
+                line.get("gain_db", 0), line.get("pan", 0), effect=line.get("effect"))
             cursor = end
         cursor += _ms(scene.get("tail_s", 0), "tail")
         if cursor <= start:
@@ -131,5 +134,6 @@ def compile_timeline(plan, durations):
             cue_id = _id(cue.get("id"), "cue ID")
             add(f"{scene_id}/{cue_id}", asset_id, at, end,
                 cue.get("gain_db", -18), cue.get("pan", 0), loop)
-    return {"version": "1.0", "duration_ms": cursor,
+        scene_ranges.append({"id": scene_id, "start_ms": start, "end_ms": cursor})
+    return {"version": "1.0", "duration_ms": cursor, "scenes": scene_ranges,
             "events": sorted(events, key=lambda event: (event["start_ms"], event["id"]))}

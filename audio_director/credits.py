@@ -150,6 +150,20 @@ class Ledger:
                             (key, canonical, units))
         return {"key": key, "state": "reserved", "estimate_milli": units}
 
+    def lookup(self, request):
+        key, _ = fingerprint(request)
+        row = self._row(key)
+        return key, dict(row) if row is not None else None
+
+    def remember_run(self, key, receipt):
+        """Persist provider run IDs before polling; never repeat a paid start."""
+        encoded = json.dumps(receipt, sort_keys=True)
+        with self.transaction():
+            row = self._row(key)
+            if row is None or row["state"] != "pending" or row["receipt"] is not None:
+                raise ValueError("Cannot replace existing run receipt")
+            self.db.execute("UPDATE assets SET receipt=? WHERE key=?", (encoded, key))
+
     def complete(self, key, source, actual, receipt, *, ffprobe="ffprobe"):
         """Import a previously generated file and settle with its reported actual charge."""
         units = credit_units(actual)
