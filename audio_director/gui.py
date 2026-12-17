@@ -9,6 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from .credits import Ledger
+from .diagnostics import explain_exception
 from .mcp_client import connect
 from .produce import acquire, read_plan, render_plan
 from .mix import load_assets
@@ -46,7 +47,9 @@ class App:
         buttons.pack(fill="x", pady=8)
         self.start = ttk.Button(buttons, text="Kosten prüfen & produzieren", command=self.launch)
         self.start.pack(side="left")
-        self.stop = ttk.Button(buttons, text="Nach aktuellem Asset stoppen", command=self.cancel, state="disabled")
+        self.test = ttk.Button(buttons, text="Verbindung testen", command=self.test_connection)
+        self.test.pack(side="left", padx=8)
+        self.stop = ttk.Button(buttons, text="Stoppen", command=self.cancel, state="disabled")
         self.stop.pack(side="left", padx=8)
         ttk.Button(buttons, text="Regieauftrag für ChatGPT", command=self.copy_prompt).pack(side="right")
         self.progress = ttk.Progressbar(frame, mode="indeterminate")
@@ -117,6 +120,26 @@ class App:
         else:
             self.root.destroy()
 
+    def test_connection(self):
+        if self.busy:
+            return
+        self.busy = True
+        self.start.configure(state="disabled")
+        self.test.configure(state="disabled")
+        self.progress.start(12)
+        def worker():
+            try:
+                async def run():
+                    async with connect(self.log):
+                        self.log("Verbindung erfolgreich. Keine Generierung gestartet; 0 Credits.")
+                asyncio.run(run())
+            except BaseException as exc:
+                for detail in explain_exception(exc):
+                    self.log("Verbindungsfehler: " + detail)
+            finally:
+                self.messages.put(("done",))
+        threading.Thread(target=worker, daemon=True).start()
+
     def launch(self):
         if self.busy:
             return
@@ -137,6 +160,7 @@ class App:
         self.cancelled.clear()
         self.busy = True
         self.start.configure(state="disabled")
+        self.test.configure(state="disabled")
         self.stop.configure(state="normal")
         self.progress.start(12)
         threading.Thread(target=self.worker, args=args, daemon=True).start()
@@ -167,11 +191,8 @@ class App:
                 asyncio.run(run())
             self.log("Produktion beendet." if not self.cancelled.is_set() else "Produktion angehalten.")
         except BaseException as exc:
-            # Avoid leaking URLs/tokens from nested network exceptions into the UI.
-            detail = str(exc)
-            if "https://" in detail or "http://" in detail:
-                detail = "Netzwerk-/Authentifizierungsfehler (Details nicht eingeblendet)."
-            self.log(f"Gestoppt: {detail}")
+            for detail in explain_exception(exc):
+                self.log("Gestoppt: " + detail)
         finally:
             self.messages.put(("done",))
 
@@ -196,6 +217,7 @@ class App:
             else:
                 self.busy = False
                 self.start.configure(state="normal")
+                self.test.configure(state="normal")
                 self.stop.configure(state="disabled")
                 self.progress.stop()
         self.root.after(100, self.drain)

@@ -1,4 +1,4 @@
-# GameBlamer Audio Director 1.0 RC1
+# GameBlamer Audio Director 1.0 RC2
 
 Desktop-Batchmaster für Windows ARM64 und x64. Produziert Hörspiele aus von ChatGPT erstellten JSON-Regieplänen: Stimmen, geräuschsynchronisierte Szenen, Musik, Mischautomatik und Export. Kein LM Studio, keine GPU, keine separate Sprachmodell-API.
 
@@ -8,7 +8,7 @@ Desktop-Batchmaster für Windows ARM64 und x64. Produziert Hörspiele aus von Ch
 2. ZIP vollständig entpacken und **Start.cmd** doppelklicken. Beim ersten Start werden die Python-Abhängigkeiten in einer privaten virtuellen Umgebung installiert.
 3. Produktionsplan auswählen (bei der privaten GameBlamer-Ausgabe ist der ARC-RAIDERS-Pilot enthalten). Mehrere Kapitel können nacheinander verarbeitet werden.
 4. Cache, Ausgabe und Budget angeben. Der Cache gehört zu einem Budget und sollte niemals gelöscht werden, wenn die Produktion weitergeführt wird.
-5. „Kosten prüfen & produzieren“ drücken, im Browser einmalig ElevenLabs autorisieren und den vom MCP gemeldeten Preis bestätigen.
+5. Optional „Verbindung testen“ drücken (0 Credits). Anschließend „Kosten prüfen & produzieren“ drücken, im Browser einmalig ElevenLabs autorisieren und den vom MCP gemeldeten Preis bestätigen.
 6. Im Ausgabeordner erscheinen pro Kapitel chapter.wav, chapter.mp3, asset_manifest.json und timeline.json.
 
 Während der Verarbeitung keine Dateien im Cache verschieben. Ein Stopp beendet die Produktion am nächsten sicheren Arbeitspunkt. Ausstehende Provider-Runs werden beim nächsten Start abgefragt, nicht neu gestartet. Wenn ein Start vor Rückgabe der Run-ID abbrach, muss der Auftrag in ElevenLabs geprüft werden.
@@ -34,7 +34,7 @@ ChatGPT adaptiert den Roman in Kapitelpläne, erkennt Sprecher, definiert Stimme
 
 ## Status / Einschränkungen
 
-RC1: Die vollständige Kette ist mit simuliertem Anbieter und echter lokaler Audioverarbeitung getestet. Live-OAuth, tatsächliche MCP-Antworten und Kosten auf dem eigenen Workspace sind noch durch einen ersten Pilotlauf zu bestätigen. Bei unerwarteten Antworten, fehlender Kostenschätzung oder nicht zugänglichem Modell stoppt die Software ohne automatischen erneuten Generierungsversuch. Windows ARM64 ist Zielplattform, wurde aber noch nicht auf physischer Hardware geprüft. Eine echte Audio-Hörprobe bleibt nötig, besonders Stimmen und Musik. Das finale Mastering verwendet eine einzelne Loudnorm-Passage, keine garantierte Broadcast-Zertifizierung. Automatisches inhaltliches Roman-Casting geschieht in ChatGPT, nicht im lokalen Programm.
+RC2: Die vollständige Kette ist mit simuliertem Anbieter und echter lokaler Audioverarbeitung getestet. Live-OAuth, tatsächliche MCP-Antworten und Kosten auf dem eigenen Workspace sind noch durch einen ersten Pilotlauf zu bestätigen. Bei unerwarteten Antworten, fehlender Kostenschätzung oder nicht zugänglichem Modell stoppt die Software ohne automatischen erneuten Generierungsversuch. Windows ARM64 ist Zielplattform, wurde aber noch nicht auf physischer Hardware geprüft. Eine echte Audio-Hörprobe bleibt nötig, besonders Stimmen und Musik. Das finale Mastering verwendet eine einzelne Loudnorm-Passage, keine garantierte Broadcast-Zertifizierung. Automatisches inhaltliches Roman-Casting geschieht in ChatGPT, nicht im lokalen Programm.
 
 ## CLI und Tests
 
@@ -46,3 +46,5 @@ python -m audio_director.cli private/plan.json output/pilot --cache cache/pilot 
 Zum kostenfreien Rendern eines eigenen vorhandenen Asset-Manifests: `--local-assets private/assets.json`.
 
 Siehe [Produktionsformat](docs/production-format.md), [MCP-Übergabe](docs/mcp-bridge.md), [Regie-Skill](skill/SKILL.md) und [Projektregeln](AGENTS.md). Private Romaninhalte und Stimmzuordnungen bleiben außerhalb des öffentlichen Repositorys.
+
+RC2 veröffentlicht ein OAuth Client-Metadatendokument (CIMD) im öffentlichen Repository und nutzt den festen lokalen Callback-Port 42173. Keine Schlüssel oder Romantexte im Metadatendokument. Fehlermeldungen zeigen die eigentlichen verschachtelten Ursachen ohne URLs und Anmeldetoken.

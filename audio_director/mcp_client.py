@@ -11,6 +11,8 @@ from urllib.parse import parse_qs, urlsplit
 import webbrowser
 
 SERVER = "https://api.elevenlabs.io/v1/mcp-creative"
+CLIENT_METADATA_URL = "https://raw.githubusercontent.com/bassflower2-netizen/GameBlamer-Audio-Director/main/oauth-client.json"
+CALLBACK_PORT = 42173
 
 
 class MemoryTokens:
@@ -30,6 +32,9 @@ class MemoryTokens:
     async def set_client_info(self, client_info):
         self.client_info = client_info
 
+
+# Reuse authorization within this process, never persist credentials to disk.
+TOKEN_STORAGE = MemoryTokens()
 
 @asynccontextmanager
 async def connect(log=print):
@@ -61,10 +66,15 @@ async def connect(log=print):
             self.end_headers()
             self.wfile.write(body)
 
-    server = HTTPServer(("127.0.0.1", 0), Callback)
+    # The URI must exactly match the published OAuth client metadata.
+    # Do not silently choose another port if one is in use.
+    try:
+        server = HTTPServer(("127.0.0.1", CALLBACK_PORT), Callback)
+    except OSError as exc:
+        raise ValueError(f"OAuth callback port {CALLBACK_PORT} is occupied. Close other Audio Director instances.") from exc
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    uri = f"http://127.0.0.1:{server.server_port}/callback"
+    uri = f"http://127.0.0.1:{CALLBACK_PORT}/callback"
 
     async def redirect(url):
         if urlsplit(url).scheme != "https":
@@ -86,12 +96,16 @@ async def connect(log=print):
                 client_name="GameBlamer Audio Director", redirect_uris=[uri],
                 token_endpoint_auth_method="none", grant_types=["authorization_code", "refresh_token"],
                 response_types=["code"]),
-            storage=MemoryTokens(), redirect_handler=redirect, callback_handler=callback)
+            storage=TOKEN_STORAGE, redirect_handler=redirect, callback_handler=callback,
+            client_metadata_url=CLIENT_METADATA_URL)
+        log("Verbinde mit ElevenCreative MCP (OAuth/CIMD) …")
         async with streamablehttp_client(SERVER, auth=provider, sse_read_timeout=300) as (read, write, _):
             async with ClientSession(read, write) as session:
                 await session.initialize()
+                log("MCP-Sitzung initialisiert.")
                 adapter = CreativeMCP(session)
                 await adapter.discover()
+                log("ElevenCreative-Tools verfügbar.")
                 yield adapter
     finally:
         server.shutdown()
