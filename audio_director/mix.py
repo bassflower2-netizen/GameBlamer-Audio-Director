@@ -130,16 +130,17 @@ def render(timeline, assets, output, *, ffmpeg="ffmpeg", duck=True, overwrite=Fa
     inputs, graph = build_mix(timeline, assets, duck=duck)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="audio-director-", dir=output.parent) as tmp:
-        graph_path = Path(tmp) / "mix.txt"
-        graph_path.write_text(graph, encoding="utf-8")
         rendered = Path(tmp) / ("render" + suffix)
         codec = ["-c:a", "pcm_s24le"] if suffix == ".wav" else ["-c:a", "libmp3lame", "-b:a", "192k"]
         args = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-                *inputs, "-filter_complex_script", str(graph_path), "-map", "[out]",
+                *inputs, "-filter_complex", graph, "-map", "[out]",
                 "-ar", str(RATE), "-ac", "2", *codec, str(rendered)]
         if len(subprocess.list2cmdline(args)) > 30000:
             raise ValueError("Too many inputs for one render; split into shorter scenes or chapters")
-        subprocess.run(args, check=True, capture_output=True, text=True)
+        try:
+            subprocess.run(args, check=True, capture_output=True, text=True)
+        except subprocess.CalledProcessError as exc:
+            raise ValueError(f"FFmpeg render failed (exit {exc.returncode}): {exc.stderr}") from exc
         if not rendered.is_file() or rendered.stat().st_size == 0:
             raise ValueError("FFmpeg did not create an audio file")
         if output.exists() and not overwrite:

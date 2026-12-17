@@ -1,0 +1,38 @@
+# ElevenCreative-Übergabe (v0.3)
+
+Der offizielle ElevenCreative-MCP-Server ist https://api.elevenlabs.io/v1/mcp-creative und verwendet OAuth mit Workspace-Autorisierung. Quelle: https://elevenlabs.io/docs/eleven-creative/mcp. Der lokale direkte OAuth-Client ist noch nicht implementiert; ChatGPT kann die Generierung mit seinem verbundenen MCP übernehmen. Kein API-Fallback ohne ausdrückliche Freigabe.
+
+Der Batchmaster speichert privat pro Produktionsbudget eine SQLite-Datenbank und die Audio-Assets. Der Cache-Key umfasst Provider, Modell, Stimme, Text/Prompt und Generierungsanzahl. Er enthält keine Zeitpositionen, sodass das gleiche Geräusch in beliebigen Szenen wiederverwendbar bleibt. Die Version unterstützt die Anfrageparameter für einzelne Generierungen; andere Modellparameter werden noch nicht angeboten.
+
+## Ablauf für einen späteren automatischen MCP-Adapter
+
+1. Ledger einmal initialisieren (Beispiel: 3.000 Credits für Pilot). Bei erneuter Initialisierung darf das Budget nicht stillschweigend geändert werden.
+2. Requests aus dem Plan ausgeben. Die Sprecher-IDs im Beispiel sind Platzhalter; vor echten Generierungen durch bestätigte Voice-IDs ersetzen.
+3. Je Asset zuerst eine kostenlose Kostenschätzung über den verbundenen MCP anfordern (estimate_only, eine Variation). Keine Annahme eines Rabatts oder eines festen Preises.
+4. Preis reservieren. Nur wenn state=reserved ist, besteht die lokale Freigabe für genau **eine** externe Generierung innerhalb der vereinbarten Produktionsgrenze. Bei state=cached vorhandene Datei verwenden. Bei pending abbrechen; offene Generierung anhand der Anbieterhistorie wiederfinden und nicht erneut auslösen.
+5. Die externe Generierung auslösen, Status abfragen, tatsächlichen Preis und Generierungs-ID sichern und das erzeugte Audio herunterladen. Die lokale Reservierung ersetzt keine anbieterseitige Preisgarantie.
+6. Audio und tatsächlichen Preis importieren und den reservierten Betrag abrechnen. Bei höherem tatsächlichem Preis wird die volle Belastung aufgezeichnet. Fehlt die Datei oder der tatsächliche Preis, Reservierung bestehen lassen. Es gibt bewusst noch keine Freigabe ungeklärter Reservierungen.
+7. Asset-Manifest exportieren, Dauer messen, Timeline berechnen und automatisch mischen.
+
+## CLI (keine Netzwerkaufrufe und keine Credits)
+
+```sh
+python -m audio_director.credits --root cache/pilot init 3000
+python -m audio_director.credits --root cache/pilot requests private/plan.json
+python -m audio_director.credits --root cache/pilot status
+```
+
+Nach *wirklich* bestätigter MCP-Kostenschätzung (25 ist nur ein Beispiel):
+
+```sh
+python -m audio_director.credits --root cache/pilot reserve private/plan.json rain 25
+```
+
+Die Ausgabe enthält den Cache-Key. Nach erfolgreicher Generierung mit tatsächlichem Preis und Anbieter-ID:
+
+```sh
+python -m audio_director.credits --root cache/pilot complete KEY private/rain.wav ACTUAL GENERATION_ID
+python -m audio_director.credits --root cache/pilot manifest private/plan.json private/assets.json
+```
+
+Alle Beträge in status sind aus Gründen exakter Buchhaltung in Tausendstel Credits angegeben (25000 = 25 Credits). Die Budgetkontrolle gilt nur in diesem Ledger, nicht für separat ausgelöste Generierungen außerhalb davon. Cache-Verzeichnis unbedingt aufbewahren. Noch kein automatischer Download, kein direkter OAuth-Login und keine vollständige automatische Ende-zu-Ende-Produktion.

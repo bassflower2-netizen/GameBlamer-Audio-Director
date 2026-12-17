@@ -2,7 +2,7 @@
 
 Universeller Hörspiel-Batchmaster für Windows ARM64 und x86-64. ChatGPT übernimmt die Hörspielregie, ElevenCreative soll Audio generieren; die lokale Audioverarbeitung benötigt weder LM Studio noch GPU.
 
-## v0.2.0 — Produktionsplanung und Audiomischer
+## v0.3.0 — Produktionsplanung, Audiomischer und Credit-Schutz
 
 - Versioniertes Produktionsformat und Audio-Director-Regieanweisungen.
 - Timeline aus gemessenen Sprachlängen mit automatisch platzierten Geräusch-, Musik- und Atmosphären-Cues.
@@ -10,6 +10,8 @@ Universeller Hörspiel-Batchmaster für Windows ARM64 und x86-64. ChatGPT übern
 - Synthetische Tests; keine Credits notwendig.
 - FFprobe misst Asset-Längen; FFmpeg rendert 48 kHz Stereo als 24-bit WAV oder 192 kbit/s MP3.
 - Automatische Hintergrundabsenkung bei Sprache, Stereo-Balance, Cue-Randfades und Peak-Limiter.
+- Persistenter Credit-Ledger und Audio-Cache mit SHA-256, Wiederaufnahme und Sperre für ungeklärte Generierungen.
+- Export der ElevenCreative-Generierungsparameter; noch keine direkte MCP-Netzwerkverbindung im lokalen Batchmaster.
 
 Python 3.10+ (keine externen Python-Pakete):
 
@@ -31,8 +33,9 @@ python -m audio_director.mix private/timeline.json private/assets.json output/ch
 python -m audio_director.mix private/timeline.json private/assets.json output/chapter.mp3
 ```
 
-Der Mischer ist für Kapitel/Szenen vorgesehen und meldet zu lange Kommandozeilen, statt unkontrolliert große Renderaufträge zu starten. Er beschränkt Spitzen, bietet aber noch keine LUFS-Normalisierung, Hall-Modelle oder nahtlose Loop-Crossfades. Direkte Audioerzeugung, Asset-Cache, MCP-Kostenkontrolle, GUI und automatische Kapitelproduktion stehen noch aus. Windows ARM64 wurde noch nicht getestet.
+Der Mischer ist für Kapitel/Szenen vorgesehen und meldet zu lange Kommandozeilen, statt unkontrolliert große Renderaufträge zu starten. Er beschränkt Spitzen, bietet aber noch keine LUFS-Normalisierung, Hall-Modelle oder nahtlose Loop-Crossfades. Direkte Audioerzeugung, automatischer MCP-Transfer, GUI und automatische Kapitelproduktion stehen noch aus. Der lokale Cache und die Credit-Reservierung sind bereits implementiert; sie müssen vor jeder externen Generierung benutzt werden. Windows ARM64 wurde noch nicht getestet.
 
+- [MCP-Übergabe und Credit-Schutz](docs/mcp-bridge.md)
 - [Produktionsformat](docs/production-format.md)
 - [Audio Director Skill (Repository-Entwurf)](skill/SKILL.md)
 - [Projektregeln](AGENTS.md)
