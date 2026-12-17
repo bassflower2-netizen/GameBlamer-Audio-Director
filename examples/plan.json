@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "voices": {
+    "narrator": "narrator_voice",
+    "guard": "guard_voice"
+  },
+  "assets": {
+    "intro": {
+      "kind": "speech",
+      "speaker": "narrator",
+      "prompt": "Das Licht im verlassenen Bahnhof erlosch."
+    },
+    "reply": {
+      "kind": "speech",
+      "speaker": "guard",
+      "prompt": "Hast du das gehört?"
+    },
+    "rain": {
+      "kind": "ambience",
+      "prompt": "Steady rain on a distant station roof, no voices or music"
+    },
+    "switch": {
+      "kind": "sfx",
+      "prompt": "A single electrical relay clicking off"
+    }
+  },
+  "scenes": [
+    {
+      "id": "station",
+      "lead_in_s": 2,
+      "tail_s": 2,
+      "lines": [
+        {
+          "id": "line1",
+          "asset": "intro"
+        },
+        {
+          "id": "line2",
+          "asset": "reply",
+          "pause_before_s": 1
+        }
+      ],
+      "cues": [
+        {
+          "id": "rainbed",
+          "asset": "rain",
+          "anchor": "scene.start",
+          "until": "scene.end",
+          "loop": true,
+          "gain_db": -22
+        },
+        {
+          "id": "relay",
+          "asset": "switch",
+          "anchor": "line1.end",
+          "gain_db": -14,
+          "pan": 0.3
+        }
+      ]
+    }
+  ]
+}

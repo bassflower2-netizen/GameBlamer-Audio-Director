@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Private audio productions
+/productions/
+/private/
+/cache/
+/output/
+/timeline.json
+*.wav
+*.mp3
+*.flac
+*.m4a
