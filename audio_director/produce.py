@@ -3,7 +3,7 @@ import asyncio
 import json
 from pathlib import Path
 import tempfile
-from .credits import Ledger, requests_from_plan, fingerprint, credit_units
+from .credits import Ledger, requests_from_plan, fingerprint, provider_credit_units
 from .probe import measure
 from .timeline import compile_timeline
 from .mix import render
@@ -35,6 +35,7 @@ def read_plan(path):
 async def acquire(plan, ledger, provider, *, approve=lambda _: False, log=print, cancelled=lambda: False):
     requests = requests_from_plan(plan)
     unique = {fingerprint(req)[0]: req for req in requests.values()}
+    names = {fingerprint(req)[0]: asset_id for asset_id, req in requests.items()}
     quotes = {}
     pending = {}
     for key, request in unique.items():
@@ -50,11 +51,14 @@ async def acquire(plan, ledger, provider, *, approve=lambda _: False, log=print,
                 raise ValueError("Unknown pending generation. Check ElevenLabs before continuing.")
             continue
         quotes[key] = await provider.quote(request)
-        credit_units(quotes[key]["credits"])
-        log(f"Kostenschätzung {len(quotes)}/{len(unique)}")
-    total = sum(credit_units(q["credits"]) for q in quotes.values())
+        try:
+            units = provider_credit_units(quotes[key]["credits"])
+        except (ValueError, KeyError) as exc:
+            raise ValueError(f"Ungültige Kostenschätzung für Asset {names[key]}: {exc}") from exc
+        log(f"Kostenschätzung {len(quotes)}/{len(unique)} · {names[key]} · {units/1000:.3f} Credits")
+    total = sum(provider_credit_units(q["credits"]) for q in quotes.values())
     if total > ledger.status()["available_milli"]:
-        raise ValueError(f"Budget reicht nicht: benötigt {total/1000:g} neue Credits.")
+        raise ValueError(f"Budget reicht nicht: benötigt {total/1000:.3f} neue Credits.")
     if total or quotes:
         if not approve(total / 1000):
             raise InterruptedError("Production not approved")
@@ -83,7 +87,7 @@ async def acquire(plan, ledger, provider, *, approve=lambda _: False, log=print,
                             "-map", "0:a:0", "-c:a", "pcm_s24le", str(wav)],
                            check=True, capture_output=True)
             settlement = ledger.complete(key, wav, result["credits"], result["generation_id"])
-        log(f"Audio {index}/{len(unique)} · verbraucht {settlement['spent_milli']/1000:g} Credits")
+        log(f"Audio {index}/{len(unique)} · verbraucht {settlement['spent_milli']/1000:.3f} Credits")
         if settlement["available_milli"] < 0:
             raise ValueError("Provider exceeded approved budget. Further generation stopped.")
     return ledger.manifest(requests)

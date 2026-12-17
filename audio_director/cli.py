@@ -25,7 +25,7 @@ def main():
                 async with connect() as provider:
                     return await acquire(plan, ledger, provider,
                                          approve=lambda amount: input(
-                                             f"{amount:g} Credits freigeben? [j/N] ").strip().lower() == "j")
+                                             f"{amount:.3f} Credits freigeben? [j/N] ").strip().lower() == "j")
         assets = asyncio.run(run())
     render_plan(plan, assets, args.output)
 

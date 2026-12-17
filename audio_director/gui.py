@@ -177,7 +177,7 @@ class App:
             else:
                 async def run():
                     with Ledger(cache, budget) as ledger:
-                        self.log(f"Restbudget: {ledger.status()['available_milli']/1000:g} Credits.")
+                        self.log(f"Restbudget: {ledger.status()['available_milli']/1000:.3f} Credits.")
                         async with connect(self.log) as provider:
                             for path, plan in plans:
                                 if self.cancelled.is_set():
@@ -210,7 +210,7 @@ class App:
             elif item[0] == "approve":
                 _, credits, event, reply = item
                 allow = not self.cancelled.is_set() and messagebox.askyesno(
-                    "Credit-Freigabe", f"Neue Generierungen kosten laut ElevenCreative {credits:g} Credits. Starten?\n"
+                    "Credit-Freigabe", f"Neue Generierungen kosten laut ElevenCreative {credits:.3f} Credits. Starten?\n"
                     "Der tatsächliche Betrag wird anschließend verbucht.")
                 reply.append(allow)
                 event.set()

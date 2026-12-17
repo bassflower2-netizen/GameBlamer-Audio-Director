@@ -5,7 +5,7 @@ An interrupted reservation remains pending and is never automatically retried.
 """
 import argparse
 from contextlib import contextmanager
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_CEILING
 import hashlib
 import json
 from pathlib import Path
@@ -30,6 +30,22 @@ def credit_units(value):
         return int(units)
     except InvalidOperation as exc:
         raise ValueError("Invalid credit amount") from exc
+
+
+def provider_credit_units(value):
+    """Round positive provider amounts UP to one milli-credit.
+
+    ElevenCreative can report decimal amounts beyond three places (including
+    floating-point artifacts). Never round a reservation or settlement down.
+    The user-entered budget still uses the strict credit_units function.
+    """
+    try:
+        d = Decimal(str(value))
+        if not d.is_finite() or not 0 <= d <= 1000000000:
+            raise ValueError("Provider credits must be finite and nonnegative")
+        return int(d.quantize(Decimal("0.001"), rounding=ROUND_CEILING) * 1000)
+    except InvalidOperation as exc:
+        raise ValueError("Invalid provider credit amount") from exc
 
 
 def requests_from_plan(plan):
@@ -138,7 +154,7 @@ class Ledger:
         return p
 
     def reserve(self, request, estimate):
-        units = credit_units(estimate)
+        units = provider_credit_units(estimate)
         key, canonical = fingerprint(request)
         with self.transaction():
             row = self._row(key)
@@ -166,7 +182,7 @@ class Ledger:
 
     def complete(self, key, source, actual, receipt, *, ffprobe="ffprobe"):
         """Import a previously generated file and settle with its reported actual charge."""
-        units = credit_units(actual)
+        units = provider_credit_units(actual)
         if not isinstance(receipt, str) or not receipt.strip():
             raise ValueError("Provider generation receipt required")
         source = Path(source).resolve()

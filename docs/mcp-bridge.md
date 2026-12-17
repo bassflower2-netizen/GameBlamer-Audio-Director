@@ -1,4 +1,4 @@
-# ElevenCreative-Übergabe (v1.0 RC3)
+# ElevenCreative-Übergabe (v1.0 RC4)
 
 Der offizielle ElevenCreative-MCP-Server ist https://api.elevenlabs.io/v1/mcp-creative und verwendet OAuth mit Workspace-Autorisierung. Quelle: https://elevenlabs.io/docs/eleven-creative/mcp. Ein lokaler OAuth-Client ist in RC3 implementiert; die Live-Autorisierung mit deinem Workspace muss beim ersten Lauf bestätigt werden. Kein API-Fallback ohne ausdrückliche Freigabe.
 
@@ -40,3 +40,5 @@ Alle Beträge in status sind aus Gründen exakter Buchhaltung in Tausendstel Cre
 Der OAuth-Client verwendet CIMD mit https://cdn.jsdelivr.net/gh/bassflower2-netizen/GameBlamer-Audio-Director@main/oauth-client-v3.json und dem festen Loopback-Redirect http://127.0.0.1:42173/callback. Wenn ElevenLabs keine CIMD-Unterstützung meldet, versucht das SDK DCR; bei Ablehnung stoppt der Client.
 
 RC3 nutzt jsDelivr für das öffentlich zugängliche JSON-Dokument und prüft dessen Content-Type, Client-ID und Redirect-URI vor der Anmeldung. GitHub Raw liefert text/plain, das der ElevenLabs-Autorisierungsserver ablehnt.
+
+RC4: Anbieterpreise dürfen beliebig viele Nachkommastellen haben. Reservierung und Abrechnung werden stets konservativ auf die nächste Tausendstel-Credit-Einheit aufgerundet; die Benutzer-Budgetgrenze bleibt exakt. Der angezeigte Verbrauch ist somit eine konservative Obergrenze für die gemeldeten Preise.

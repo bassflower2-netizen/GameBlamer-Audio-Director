@@ -95,6 +95,25 @@ class PipelineTests(unittest.TestCase):
                 asyncio.run(acquire(self.plan,ledger,provider,approve=lambda _:False,log=lambda _:None))
             self.assertEqual(provider.started,0)
 
+    def test_fractional_provider_prices_full_pipeline(self):
+        class FractionProvider(FakeProvider):
+            async def quote(self, request):
+                result = await super().quote(request)
+                result["credits"] = 5.000000000000001
+                return result
+            async def finish(self, receipt):
+                result = await super().finish(receipt)
+                result["credits"] = 4.00012
+                return result
+        mock = FractionProvider()
+        approved = []
+        with Ledger(self.root / "fractional", 30) as ledger:
+            asyncio.run(acquire(self.plan, ledger, mock,
+                                approve=lambda amount: approved.append(amount) or True, log=lambda _:None))
+            self.assertEqual(approved, [20.004])
+            self.assertEqual(ledger.status()["spent_milli"], 16004)
+            self.assertEqual(mock.started, 4)
+
     def test_resume_existing_run_without_resubmit(self):
         mock=FakeProvider(fail=True)
         with Ledger(self.root / "cache", 30) as ledger:

@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 import wave
-from audio_director.credits import Ledger, credit_units, fingerprint, requests_from_plan
+from audio_director.credits import Ledger, credit_units, provider_credit_units, fingerprint, requests_from_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,6 +30,22 @@ class CreditsTests(unittest.TestCase):
         for value in ("nan", "inf", "-1", "1.0001", "not a number"):
             with self.assertRaises(ValueError):
                 credit_units(value)
+
+    def test_provider_precision_rounds_up(self):
+        for value, units in [(0.30000000000000004, 301), ("1.0001", 1001),
+                             ("0.0000000000001", 1), ("3.125", 3125),
+                             ("0", 0), ("6.000000000000000000000001", 6001)]:
+            self.assertEqual(provider_credit_units(value), units)
+        for value in ("nan", "inf", "-0.00001", True, None, "invalid"):
+            with self.assertRaises(ValueError):
+                provider_credit_units(value)
+
+    def test_fractional_quote_does_not_exceed_budget(self):
+        with Ledger(self.root, "1.001") as ledger:
+            r = ledger.reserve(self.request, "1.0000000000000002")
+            self.assertEqual(r["estimate_milli"], 1001)
+            with self.assertRaisesRegex(ValueError, "budget exceeded"):
+                ledger.reserve(self.requests["rain"], "0.00001")
 
     def test_reserved_budget_survives_restart(self):
         with Ledger(self.root, 50) as ledger:
