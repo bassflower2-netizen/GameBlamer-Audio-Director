@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 import webbrowser
 
 SERVER = "https://api.elevenlabs.io/v1/mcp-creative"
-CLIENT_METADATA_URL = "https://raw.githubusercontent.com/bassflower2-netizen/GameBlamer-Audio-Director/main/oauth-client.json"
+CLIENT_METADATA_URL = "https://cdn.jsdelivr.net/gh/bassflower2-netizen/GameBlamer-Audio-Director@main/oauth-client-v3.json"
 CALLBACK_PORT = 42173
 
 
@@ -36,6 +36,27 @@ class MemoryTokens:
 # Reuse authorization within this process, never persist credentials to disk.
 TOKEN_STORAGE = MemoryTokens()
 
+async def check_client_metadata():
+    """Fail before opening the browser if the public CIMD URL is not usable."""
+    import httpx
+    async with httpx.AsyncClient(timeout=20, follow_redirects=False) as client:
+        response = await client.get(CLIENT_METADATA_URL, headers={"Accept": "application/json"})
+    response.raise_for_status()
+    content_type = response.headers.get("content-type", "")
+    if content_type.split(";", 1)[0].strip().lower() != "application/json":
+        raise ValueError(f"OAuth client metadata has incorrect Content-Type: {content_type}. Expected application/json.")
+    validate_client_metadata(content_type, response.json())
+
+
+def validate_client_metadata(content_type, metadata):
+    if content_type.split(";", 1)[0].strip().lower() != "application/json":
+        raise ValueError(f"OAuth client metadata has incorrect Content-Type: {content_type}. Expected application/json.")
+    if not isinstance(metadata, dict) or metadata.get("client_id") != CLIENT_METADATA_URL:
+        raise ValueError("OAuth client metadata ID does not match the application")
+    if metadata.get("redirect_uris") != [f"http://127.0.0.1:{CALLBACK_PORT}/callback"]:
+        raise ValueError("OAuth client metadata has an incorrect redirect URI")
+
+
 @asynccontextmanager
 async def connect(log=print):
     from mcp import ClientSession
@@ -43,6 +64,9 @@ async def connect(log=print):
     from mcp.client.streamable_http import streamablehttp_client
     from mcp.shared.auth import OAuthClientMetadata
 
+    log("Prüfe öffentliches OAuth-Client-Dokument …")
+    await check_client_metadata()
+    log("OAuth-Client-Dokument bestätigt (application/json).")
     replies = queue.Queue()
 
     class Callback(BaseHTTPRequestHandler):

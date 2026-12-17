@@ -1,4 +1,4 @@
-# GameBlamer Audio Director 1.0 RC2
+# GameBlamer Audio Director 1.0 RC3
 
 Desktop-Batchmaster für Windows ARM64 und x64. Produziert Hörspiele aus von ChatGPT erstellten JSON-Regieplänen: Stimmen, geräuschsynchronisierte Szenen, Musik, Mischautomatik und Export. Kein LM Studio, keine GPU, keine separate Sprachmodell-API.
 
@@ -34,7 +34,7 @@ ChatGPT adaptiert den Roman in Kapitelpläne, erkennt Sprecher, definiert Stimme
 
 ## Status / Einschränkungen
 
-RC2: Die vollständige Kette ist mit simuliertem Anbieter und echter lokaler Audioverarbeitung getestet. Live-OAuth, tatsächliche MCP-Antworten und Kosten auf dem eigenen Workspace sind noch durch einen ersten Pilotlauf zu bestätigen. Bei unerwarteten Antworten, fehlender Kostenschätzung oder nicht zugänglichem Modell stoppt die Software ohne automatischen erneuten Generierungsversuch. Windows ARM64 ist Zielplattform, wurde aber noch nicht auf physischer Hardware geprüft. Eine echte Audio-Hörprobe bleibt nötig, besonders Stimmen und Musik. Das finale Mastering verwendet eine einzelne Loudnorm-Passage, keine garantierte Broadcast-Zertifizierung. Automatisches inhaltliches Roman-Casting geschieht in ChatGPT, nicht im lokalen Programm.
+RC3: Die vollständige Kette ist mit simuliertem Anbieter und echter lokaler Audioverarbeitung getestet. Live-OAuth, tatsächliche MCP-Antworten und Kosten auf dem eigenen Workspace sind noch durch einen ersten Pilotlauf zu bestätigen. Bei unerwarteten Antworten, fehlender Kostenschätzung oder nicht zugänglichem Modell stoppt die Software ohne automatischen erneuten Generierungsversuch. Windows ARM64 ist Zielplattform, wurde aber noch nicht auf physischer Hardware geprüft. Eine echte Audio-Hörprobe bleibt nötig, besonders Stimmen und Musik. Das finale Mastering verwendet eine einzelne Loudnorm-Passage, keine garantierte Broadcast-Zertifizierung. Automatisches inhaltliches Roman-Casting geschieht in ChatGPT, nicht im lokalen Programm.
 
 ## CLI und Tests
 
@@ -47,4 +47,6 @@ Zum kostenfreien Rendern eines eigenen vorhandenen Asset-Manifests: `--local-ass
 
 Siehe [Produktionsformat](docs/production-format.md), [MCP-Übergabe](docs/mcp-bridge.md), [Regie-Skill](skill/SKILL.md) und [Projektregeln](AGENTS.md). Private Romaninhalte und Stimmzuordnungen bleiben außerhalb des öffentlichen Repositorys.
 
-RC2 veröffentlicht ein OAuth Client-Metadatendokument (CIMD) im öffentlichen Repository und nutzt den festen lokalen Callback-Port 42173. Keine Schlüssel oder Romantexte im Metadatendokument. Fehlermeldungen zeigen die eigentlichen verschachtelten Ursachen ohne URLs und Anmeldetoken.
+RC3 veröffentlicht ein OAuth Client-Metadatendokument (CIMD) im öffentlichen Repository und nutzt den festen lokalen Callback-Port 42173. Keine Schlüssel oder Romantexte im Metadatendokument. Fehlermeldungen zeigen die eigentlichen verschachtelten Ursachen ohne URLs und Anmeldetoken.
+
+RC3 nutzt jsDelivr für das öffentlich zugängliche JSON-Dokument und prüft dessen Content-Type, Client-ID und Redirect-URI vor der Anmeldung. GitHub Raw liefert text/plain, das der ElevenLabs-Autorisierungsserver ablehnt.

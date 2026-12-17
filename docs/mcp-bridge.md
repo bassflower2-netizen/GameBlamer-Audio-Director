@@ -1,6 +1,6 @@
-# ElevenCreative-Übergabe (v1.0 RC2)
+# ElevenCreative-Übergabe (v1.0 RC3)
 
-Der offizielle ElevenCreative-MCP-Server ist https://api.elevenlabs.io/v1/mcp-creative und verwendet OAuth mit Workspace-Autorisierung. Quelle: https://elevenlabs.io/docs/eleven-creative/mcp. Ein lokaler OAuth-Client ist in RC2 implementiert; die Live-Autorisierung mit deinem Workspace muss beim ersten Lauf bestätigt werden. Kein API-Fallback ohne ausdrückliche Freigabe.
+Der offizielle ElevenCreative-MCP-Server ist https://api.elevenlabs.io/v1/mcp-creative und verwendet OAuth mit Workspace-Autorisierung. Quelle: https://elevenlabs.io/docs/eleven-creative/mcp. Ein lokaler OAuth-Client ist in RC3 implementiert; die Live-Autorisierung mit deinem Workspace muss beim ersten Lauf bestätigt werden. Kein API-Fallback ohne ausdrückliche Freigabe.
 
 Der Batchmaster speichert privat pro Produktionsbudget eine SQLite-Datenbank und die Audio-Assets. Der Cache-Key umfasst Provider, Modell, Stimme, Text/Prompt und Generierungsanzahl. Er enthält keine Zeitpositionen, sodass das gleiche Geräusch in beliebigen Szenen wiederverwendbar bleibt. Die Version unterstützt die Anfrageparameter für einzelne Generierungen; andere Modellparameter werden noch nicht angeboten.
 
@@ -37,4 +37,6 @@ python -m audio_director.credits --root cache/pilot manifest private/plan.json p
 
 Alle Beträge in status sind aus Gründen exakter Buchhaltung in Tausendstel Credits angegeben (25000 = 25 Credits). Die Budgetkontrolle gilt nur in diesem Ledger, nicht für separat ausgelöste Generierungen außerhalb davon. Cache-Verzeichnis unbedingt aufbewahren. Die GUI automatisiert diesen Ablauf einschließlich Download und OAuth. Ein vollständiger Live-Test mit realen Credits steht aus; die manuellen CLI-Befehle sind für Wiederherstellung und Diagnose gedacht.
 
-Der OAuth-Client verwendet CIMD mit https://raw.githubusercontent.com/bassflower2-netizen/GameBlamer-Audio-Director/main/oauth-client.json und dem festen Loopback-Redirect http://127.0.0.1:42173/callback. Wenn ElevenLabs keine CIMD-Unterstützung meldet, versucht das SDK DCR; bei Ablehnung stoppt der Client.
+Der OAuth-Client verwendet CIMD mit https://cdn.jsdelivr.net/gh/bassflower2-netizen/GameBlamer-Audio-Director@main/oauth-client-v3.json und dem festen Loopback-Redirect http://127.0.0.1:42173/callback. Wenn ElevenLabs keine CIMD-Unterstützung meldet, versucht das SDK DCR; bei Ablehnung stoppt der Client.
+
+RC3 nutzt jsDelivr für das öffentlich zugängliche JSON-Dokument und prüft dessen Content-Type, Client-ID und Redirect-URI vor der Anmeldung. GitHub Raw liefert text/plain, das der ElevenLabs-Autorisierungsserver ablehnt.
