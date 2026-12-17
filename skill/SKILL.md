@@ -14,4 +14,4 @@ description: Erstellt aus Romanen und Drehbüchern deutschsprachige cineastische
 7. Kompiliere die Timeline nach Messung der Audiodauern. Prüfe Sprecheridentität, Dialogverständlichkeit, Synchronität, Übergänge, Soundkontinuität, fehlende Assets und Übersteuerung. Halte menschliche Hörprobe und technische Tests getrennt.
 8. Speichere private Produktionspläne, Romantext und private Stimmen außerhalb des öffentlichen Repositorys.
 
-Der aktuelle Batchmaster implementiert nur Schritt 5 und die Timeline-Kompilierung aus Schritt 7; die übrigen Produktionsschritte sind Entwicklungsziele.
+Der aktuelle Batchmaster implementiert Planvalidierung, Dauervermessung, Timeline-Kompilierung und Rendering mit automatischer Hintergrundabsenkung; Generierung, Cache und vollständige Qualitätskontrolle sind Entwicklungsziele.

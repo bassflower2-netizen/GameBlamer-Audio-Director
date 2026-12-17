@@ -10,6 +10,6 @@ JSON UTF-8. Zeit in Sekunden; kompilierte Timeline in absoluten Millisekunden. D
 - `cues`: Geräusch-/Musikereignisse mit ID, Asset-ID, `anchor` (scene.start, scene.end oder LINE_ID.start/end), optional `offset_s`, `until` (Endanker), `loop`, `gain_db`, `pan`. Nur Ambience/Musik darf loopen. Ohne until dauert das Ereignis so lange wie das Asset, sonst wird es am Endanker begrenzt. Alle Ereignisse müssen innerhalb der Szene liegen.
 - Messmanifest: separates JSON-Objekt Asset-ID auf gemessene Audiodauer in Sekunden.
 
-Sprache wird nacheinander gesetzt. Geräusche und Musik dürfen parallel laufen und richten sich nach den tatsächlich erzeugten Sprachlängen, nicht nach erfundenen Zeitmarken. Gain ist eine Mixanweisung, noch keine Lautheitsmessung. Pan -1 bis +1. Version 0.1 rendert noch keine Audio-Datei.
+Sprache wird nacheinander gesetzt. Geräusche und Musik dürfen parallel laufen und richten sich nach den tatsächlich erzeugten Sprachlängen, nicht nach erfundenen Zeitmarken. Gain ist eine Mixanweisung, noch keine Lautheitsmessung. Pan -1 bis +1. Version 0.2 rendert WAV/MP3 anhand eines lokalen Asset-Manifests mit FFmpeg; Lautheitsnormalisierung und Hall sind noch nicht implementiert.
 
 Siehe [Beispiel](../examples/plan.json).

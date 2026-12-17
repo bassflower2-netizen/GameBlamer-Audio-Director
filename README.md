@@ -2,12 +2,14 @@
 
 Universeller Hörspiel-Batchmaster für Windows ARM64 und x86-64. ChatGPT übernimmt die Hörspielregie, ElevenCreative soll Audio generieren; die lokale Audioverarbeitung benötigt weder LM Studio noch GPU.
 
-## v0.1.0 — Produktionsplanung
+## v0.2.0 — Produktionsplanung und Audiomischer
 
 - Versioniertes Produktionsformat und Audio-Director-Regieanweisungen.
 - Timeline aus gemessenen Sprachlängen mit automatisch platzierten Geräusch-, Musik- und Atmosphären-Cues.
 - Strikte Prüfungen auf fehlende Assets, falsche Sprecher, ungültige Cue-Anker und Szenengrenzen.
-- Synthetisches Testbeispiel; keine Credits notwendig.
+- Synthetische Tests; keine Credits notwendig.
+- FFprobe misst Asset-Längen; FFmpeg rendert 48 kHz Stereo als 24-bit WAV oder 192 kbit/s MP3.
+- Automatische Hintergrundabsenkung bei Sprache, Stereo-Balance, Cue-Randfades und Peak-Limiter.
 
 Python 3.10+ (keine externen Python-Pakete):
 
@@ -16,7 +18,20 @@ python -m unittest discover -s tests -v
 python -m audio_director examples/plan.json examples/durations.json timeline.json
 ```
 
-Die Ausgabe ist eine Audio-Timeline, noch kein hörbares Hörspiel. Nächste Schritte: Asset-Cache, sichere MCP-Generierung, FFmpeg-Mischer, WAV/MP3-Export, GUI und automatisierte Kapitelproduktion.
+Für das Rendering müssen FFmpeg und FFprobe im PATH liegen (oder explizit per Option angegeben werden). Erstelle ein lokales Asset-Manifest, das Asset-IDs aus dem Plan auf bereits vorhandene Audiodateien abbildet (Pfade relativ zur Manifestdatei). Beispiel:
+
+```json
+{"intro":"audio/intro.wav","reply":"audio/reply.wav","rain":"audio/rain.wav","switch":"audio/switch.wav"}
+```
+
+```sh
+python -m audio_director.probe private/assets.json private/durations.json
+python -m audio_director private/plan.json private/durations.json private/timeline.json
+python -m audio_director.mix private/timeline.json private/assets.json output/chapter.wav
+python -m audio_director.mix private/timeline.json private/assets.json output/chapter.mp3
+```
+
+Der Mischer ist für Kapitel/Szenen vorgesehen und meldet zu lange Kommandozeilen, statt unkontrolliert große Renderaufträge zu starten. Er beschränkt Spitzen, bietet aber noch keine LUFS-Normalisierung, Hall-Modelle oder nahtlose Loop-Crossfades. Direkte Audioerzeugung, Asset-Cache, MCP-Kostenkontrolle, GUI und automatische Kapitelproduktion stehen noch aus. Windows ARM64 wurde noch nicht getestet.
 
 - [Produktionsformat](docs/production-format.md)
 - [Audio Director Skill (Repository-Entwurf)](skill/SKILL.md)
